@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: annadaatha-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn 'app:create_app()' --bind 0.0.0.0:$PORT
+    healthCheckPath: /
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: MONGO_URI
+        sync: false
+      - key: MONGO_DB
+        value: annadaatha_v2
+      - key: COOKIE_SECURE
+        value: "1"
+

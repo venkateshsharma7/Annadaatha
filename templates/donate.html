@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block title %}Donate food{% endblock %}{% block body %}<section class="narrow section"><small>DONOR KITCHEN</small><h1>Share a meal</h1><p>Tell neighbours what is available and when to collect it.</p>
+<form method="post" class="panel stack" enctype="multipart/form-data">{{csrf()}}
+<label>Food name<input name="name" required maxlength="160" placeholder="Vegetable biryani"></label><label>Description<textarea name="description" required maxlength="2000" placeholder="What’s in the meal?"></textarea></label>
+<div class="two"><label>Servings<input name="servings" type="number" min="1" max="99999" required></label><label>Pickup area<input name="area" required maxlength="160" placeholder="Amritapuri"></label></div>
+<label>Exact pickup instructions<textarea required name="instructions" maxlength="1500"></textarea></label><p class="hint">Shared with admins and recipients who have an active reservation.</p>
+<label>Pickup deadline (India time)<input type="datetime-local" name="deadline" required></label>
+<label>Food photo (optional)<input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp"></label><p class="hint">JPG, PNG or WebP, up to 3 MB.</p><button>Submit for review</button></form></section>{% endblock %}

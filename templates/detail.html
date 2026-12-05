@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block title %}{{ f.name }}{% endblock %}{% block body %}<section class="wrap section"><a href="/browse">← Browse food</a><div class="detailgrid"><article><div class="detailpic {% if not f.photo %}placeholder{% endif %}"><img src="{{url_for('photo',fid=f._id) if f.photo else '/static/icon.png'}}" alt=""></div><small>{{f.area}}</small><h1>{{f.name}}</h1><p>{{f.description}}</p><p class="hint">Shared by {{f.donor_name}}</p></article>
+<aside class="panel stack"><small>PICKUP DETAILS</small><h2>{{f.available}} servings available</h2><p>{{f.area}}<br><strong>{{f.deadline|remaining}}</strong><br>{{f.deadline|local}}</p>
+{% if private %}<div class="notice"><b>Exact pickup instructions</b><p>{{f.instructions}}</p></div>{% endif %}
+{% if active %}<strong>Your reservation is active.</strong><a href="/dashboard">Manage reservation →</a>
+{% elif f.approval != 'approved' %}<p>Listing {{f.approval}}. {{f.reason}}</p>
+{% elif f.deadline <= now() or f.available < 1 %}<p>Pickup is closed for new requests.</p>
+{% elif g.user and g.user.role=='recipient' and g.user.status=='approved' %}<form method="post" action="/food/{{f._id}}/reserve" class="stack">{{csrf()}}<input type="hidden" name="key" value="{{token()}}"><label>Servings to request<input type="number" name="quantity" min="1" max="{{f.available}}" value="1" required></label><button>Request servings</button></form>
+{% elif not g.user %}<a class="button" href="/login">Sign in to request</a>{% else %}<p>A verified recipient account is required to request servings.</p>{% endif %}</aside></div></section>{% endblock %}

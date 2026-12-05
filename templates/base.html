@@ -1,0 +1,11 @@
+{% from 'components.html' import csrf with context %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Community food sharing{% endblock %} · AnnaDaatha</title>
+<link rel="icon" href="/static/favicon.ico"><link rel="apple-touch-icon" href="/static/icon.png"><link rel="stylesheet" href="/static/site.css"></head>
+<body><header><nav class="wrap flex items-center justify-between gap-3">
+<a class="brand flex items-center gap-2" href="/"><img src="/static/icon.png" alt="" width="38" height="38">AnnaDaatha</a>
+<div class="flex items-center gap-3 flex-wrap"><a class="navbrowse" href="/browse">Browse food</a>
+{% if g.user %}<a href="/dashboard">Dashboard</a><form action="/logout" method="post">{{ csrf() }}<button class="plain">Sign out</button></form>
+{% else %}<a class="button outline small" href="/login">Sign in</a>{% endif %}</div></nav></header>
+<main>{% for message in get_flashed_messages() %}<div class="wrap notice" role="status">{{message}}</div>{% endfor %}{% block body %}{% endblock %}</main>
+<footer><div class="wrap flex items-center justify-between gap-4 flex-wrap"><span class="brand">AnnaDaatha</span><a href="/browse">Find a meal nearby ↗</a></div></footer></body></html>

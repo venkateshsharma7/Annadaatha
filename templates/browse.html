@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% from 'components.html' import card with context %}{% block title %}Find food{% endblock %}{% block body %}<section class="wrap section"><small>COMMUNITY PICKUPS</small><h1>Find food nearby</h1><p>Available meals, ordered by the soonest pickup deadline.</p>
+<form class="search" method="get"><label>Pickup area<input name="area" value="{{area}}" placeholder="e.g. Amritapuri" maxlength="120"></label><button>Find food</button>{% if area %}<a href="/browse">Clear</a>{% endif %}</form>
+<div class="cards">{% for f in foods %}{{card(f)}}{% else %}<div class="empty">No meals available{% if area %} in “{{area}}”{% endif %}. Try another pickup area or check back later.</div>{% endfor %}</div></section>{% endblock %}

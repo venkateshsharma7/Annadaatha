@@ -1,0 +1,1 @@
+{"name":"annadaatha","private":true,"scripts":{"css":"tailwindcss -i ./assets/style.css -o ./static/site.css --minify"},"devDependencies":{"tailwindcss":"3.4.19"}}

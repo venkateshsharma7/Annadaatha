@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% from 'components.html' import card with context %}{% block body %}
+<div class="wrap"><section class="hero"><div class="herocopy"><h1>Good food,<br><em>shared locally.</em></h1>
+<p>Share surplus meals with your neighbours, or find food you can collect nearby.</p>
+<div class="actions"><a class="button gold" href="{{ '/donate' if g.user and g.user.role=='donor' else '/register?role=donor' if not g.user else '/dashboard' }}">Donate food <span>↗</span></a><a class="button light" href="/browse">Find food <span>→</span></a></div></div>
+<div class="heropic" role="img" aria-label="Freshly prepared dosa served with chutney"></div></section>
+<section class="section"><div class="heading"><div><small>COMMUNITY PICKUPS</small><h2>Available nearby</h2></div><a href="/browse">Browse all ↗</a></div>
+{% if foods %}<div class="cards">{% for f in foods %}{{card(f)}}{% endfor %}</div>{% else %}<div class="empty">There are no meals available for pickup right now.</div>{% endif %}</section>
+<section class="how"><h2>How sharing works</h2><div class="steps"><div><h3>List a meal</h3><p>Tell us what you have, how many it serves and when to collect it.</p></div><div><h3>Reserve servings</h3><p>Choose an approved listing in your area and reserve the amount you need.</p></div><div><h3>Meet for pickup</h3><p>Use your private pickup instructions and collect before the deadline.</p></div></div></section></div>{% endblock %}
