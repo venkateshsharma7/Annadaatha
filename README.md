@@ -56,3 +56,15 @@ Verification files are stored inside the account record and downloaded through a
 
 The generated icon is included in static/icon.png and static/favicon.ico. The homepage food photograph comes from the earlier AnnaDaatha project's dosa.jpg asset. To rebuild styles after editing templates, run `npm install` and `npm run css`.
 
+## Automatic food illustrations
+
+Set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` on the Flask service to enable
+Cloudflare Workers AI with FLUX.1 Schnell. Use a Workers Free account and an account-scoped
+token with permission to run Workers AI. Render keeps these values server-side.
+
+Approving a photo-free listing sends only the food name to Cloudflare. The app stores a
+successful illustration in MongoDB, labels it in browse and detail views, and preserves
+donor photos. If generation is unavailable or the quota is exhausted, the listing remains
+approved with the usual placeholder. Admins can generate or retry an illustration for
+an active listing from the dashboard.
+

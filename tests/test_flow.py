@@ -1,9 +1,14 @@
+import base64
 import io
+import json
 import os
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Barrier
+from unittest.mock import patch
+
+from PIL import Image
 
 from app import IST, create_app, now, uid
 from seed import seed_demo
@@ -36,13 +41,14 @@ class FoodSharingTest(unittest.TestCase):
             data["csrf"] = s["csrf"]
         return c.post(path, data=data)
 
-    def create_listing(self):
-        response = self.post(self.donor, "/donate", name="Event biryani", description="Vegetable rice",
+    def create_listing(self, name="Event biryani", **extra):
+        response = self.post(self.donor, "/donate", name=name, description="Vegetable rice",
                              area="Campus East", instructions="Side gate 27", servings="20",
-                             deadline=(now()+timedelta(hours=2)).astimezone(IST).strftime("%Y-%m-%dT%H:%M"))
+                             deadline=(now()+timedelta(hours=2)).astimezone(IST).strftime("%Y-%m-%dT%H:%M"),
+                             **extra)
         self.assertEqual(response.status_code, 302)
         path = response.location
-        self.assertNotIn(b"Event biryani", self.public.get("/browse").data)
+        self.assertNotIn(path.encode(), self.public.get("/browse").data)
         self.assertEqual(self.post(self.admin, "/review/food/"+path.split("/")[-1], decision="approved").status_code, 302)
         return path
 
@@ -76,6 +82,42 @@ class FoodSharingTest(unittest.TestCase):
         self.assertEqual(self.post(self.b, other+"/reserve", quantity="1", key=uid()).status_code, 409)
         self.assertIn(b"EXPIRED", self.a.get("/dashboard").data)
         self.assertNotIn(b"Side gate 27", self.a.get(other).data)
+
+    @patch("food_images.HTTPSConnection")
+    def test_automatic_illustration_on_approval(self, connection):
+        self.app.config.update(CLOUDFLARE_ACCOUNT_ID="a" * 32, CLOUDFLARE_API_TOKEN="test-only")
+        img = io.BytesIO()
+        Image.new("RGB", (32, 32), "red").save(img, "PNG")
+        response = connection.return_value.getresponse.return_value
+        response.status = 200
+        response.getheader.return_value = "application/json"
+        response.read.return_value = json.dumps({
+            "result": {"image": base64.b64encode(img.getvalue()).decode()},
+        }).encode()
+
+        path = self.create_listing()
+        payload = json.loads(connection.return_value.request.call_args.args[2])
+        self.assertIn("Event biryani", payload["prompt"])
+        self.assertNotIn("Side gate 27", payload["prompt"])
+        self.assertNotIn("Campus East", payload["prompt"])
+        self.assertIn(b"AI illustration", self.public.get("/browse").data)
+        self.assertIn(b"AI illustration", self.public.get(path).data)
+        image_response = self.public.get(path + "/photo")
+        self.assertEqual(image_response.mimetype, "image/jpeg")
+        self.assertEqual(self.post(self.a, path + "/illustration").status_code, 403)
+        self.assertEqual(self.post(self.admin, path + "/illustration").status_code, 302)
+        connection.return_value.request.assert_called_once()
+
+        uploaded = self.create_listing("Uploaded image", photo=(io.BytesIO(img.getvalue()), "food.png"))
+        self.assertNotIn(b"AI illustration", self.public.get(uploaded).data)
+        self.assertEqual(self.public.get(uploaded + "/photo").status_code, 200)
+        connection.return_value.request.assert_called_once()
+
+        response.status = 429
+        other = self.create_listing("Quota test meal")
+        self.assertEqual(self.public.get(other).status_code, 200)
+        self.assertEqual(self.public.get(other + "/photo").status_code, 404)
+        self.assertEqual(self.db.donations.count_documents({"photo_claim": {"$exists": True}}), 0)
 
     def test_last_serving_race_and_cancellation(self):
         path = "/food/demo-biryani"

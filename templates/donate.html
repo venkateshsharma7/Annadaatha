@@ -4,4 +4,4 @@
 <div class="two"><label>Servings<input name="servings" type="number" min="1" max="99999" required></label><label>Pickup area<input name="area" required maxlength="160" placeholder="Amritapuri"></label></div>
 <label>Exact pickup instructions<textarea required name="instructions" maxlength="1500"></textarea></label><p class="hint">Shared with admins and recipients who have an active reservation.</p>
 <label>Pickup deadline (India time)<input type="datetime-local" name="deadline" required></label>
-<label>Food photo (optional)<input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp"></label><p class="hint">JPG, PNG or WebP, up to 3 MB.</p><button>Submit for review</button></form></section>{% endblock %}
+<label>Food photo (optional)<input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp"></label><p class="hint">JPG, PNG or WebP, up to 3 MB.{% if ai_images_enabled() %} If you skip the photo, we send the food name to Cloudflare to create an illustration after approval.{% endif %}</p><button>Submit for review</button></form></section>{% endblock %}

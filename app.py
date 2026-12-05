@@ -16,6 +16,7 @@ from PIL import Image, UnidentifiedImageError
 from pymongo import MongoClient
 from pymongo.errors import DuplicateKeyError
 from werkzeug.security import check_password_hash, generate_password_hash
+from food_images import enabled as image_generation_enabled, generate_listing_photo
 
 load_dotenv()
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -111,6 +112,8 @@ def create_app(config=None):
                             MONGO_DB=os.getenv("MONGO_DB", "annadaatha_v2"),
                             BOOTSTRAP_ADMIN_EMAIL=os.getenv("BOOTSTRAP_ADMIN_EMAIL"),
                             BOOTSTRAP_ADMIN_PASSWORD=os.getenv("BOOTSTRAP_ADMIN_PASSWORD"),
+                            CLOUDFLARE_ACCOUNT_ID=os.getenv("CLOUDFLARE_ACCOUNT_ID"),
+                            CLOUDFLARE_API_TOKEN=os.getenv("CLOUDFLARE_API_TOKEN"),
                             MAX_CONTENT_LENGTH=4*1024*1024, SESSION_COOKIE_HTTPONLY=True,
                             SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1")
     app.config.update(config or {})
@@ -152,6 +155,7 @@ def create_app(config=None):
         return response
 
     app.jinja_env.globals.update(now=now, token=uid)
+    app.jinja_env.globals["ai_images_enabled"] = lambda: image_generation_enabled(app.config)
     app.jinja_env.filters["local"] = lambda dt: dt.astimezone(IST).strftime("%d %b · %I:%M %p IST")
 
     @app.template_filter("remaining")
@@ -333,6 +337,23 @@ def create_app(config=None):
         if not collection.update_one({"_id": ident, key: "pending"}, {"$set": {key: status, "reason": reason}}).modified_count:
             abort(409, "This item has already been reviewed.")
         flash("Review saved.")
+        if kind == "food" and status == "approved":
+            try_food_image(ident)
+        return redirect(url_for("dashboard"))
+
+    def try_food_image(fid):
+        outcome = generate_listing_photo(db, app.config, fid, now())
+        messages = {
+            "generated": "AI food illustration added.",
+            "unavailable": "The image service is unavailable. You can retry from the listing.",
+        }
+        if outcome in messages:
+            flash(messages[outcome])
+
+    @app.post("/food/<fid>/illustration")
+    @role("admin", approved=True)
+    def illustrate(fid):
+        try_food_image(fid)
         return redirect(url_for("dashboard"))
 
     @app.get("/verification/<ident>")

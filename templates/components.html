@@ -1,6 +1,6 @@
 {% macro csrf() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
 {% macro card(f) %}<a class="card" href="{{url_for('detail',fid=f._id)}}">
 <div class="cardpic {% if not f.photo %}placeholder{% endif %}"><img alt="" src="{{url_for('photo',fid=f._id) if f.photo else '/static/icon.png'}}"><span class="time">{{ f.deadline|remaining }}</span></div>
-<div class="cardbody"><small>{{ f.area }}</small><h3>{{ f.name }}</h3><div class="flex justify-between items-center gap-2"><span>{{ f.available }} servings available</span><span aria-hidden="true">↗</span></div></div></a>{% endmacro %}
+<div class="cardbody"><small>{{ f.area }}</small><h3>{{ f.name }}</h3><div class="flex justify-between items-center gap-2"><span>{{ f.available }} servings available</span><span aria-hidden="true">↗</span></div>{% if f.photo and f.photo.source == 'ai' %}<p class="hint">AI illustration</p>{% endif %}</div></a>{% endmacro %}
 {% macro review(kind,id) %}<div class="actions"><form method="post" action="/review/{{kind}}/{{id}}">{{csrf()}}<button name="decision" value="approved">Approve</button></form>
 <details><summary>Reject</summary><form method="post" action="/review/{{kind}}/{{id}}">{{csrf()}}<label>Reason for rejection<input name="reason" maxlength="500" required></label><button name="decision" value="rejected">Reject with reason</button></form></details></div>{% endmacro %}
