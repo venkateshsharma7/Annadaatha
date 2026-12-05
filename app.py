@@ -30,6 +30,31 @@ def uid():
     return uuid.uuid4().hex
 
 
+def admin_user(email, password, user_id=None):
+    return dict(_id=user_id or uid(), email=email.strip().lower(),
+                name="Administrator", role="admin", status="approved",
+                kind="Individual", password=generate_password_hash(password))
+
+
+def bootstrap_admin(app, users):
+    email = app.config["BOOTSTRAP_ADMIN_EMAIL"]
+    password = app.config["BOOTSTRAP_ADMIN_PASSWORD"]
+    if not (email or password) or users.find_one({"role": "admin"}, {"_id": 1}):
+        return
+    email = (email or "").strip().lower()
+    if (len(email) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email)
+            or not 16 <= len(password or "") <= 200):
+        app.logger.warning("Admin setup requires a valid email and a password of 16–200 characters.")
+        return
+    try:
+        users.insert_one(admin_user(email, password, user_id="initial-admin"))
+    except DuplicateKeyError:
+        if not users.find_one({"role": "admin"}, {"_id": 1}):
+            app.logger.warning("Admin setup email is already registered. Use a different email.")
+    else:
+        app.logger.warning("Initial administrator created. Remove both BOOTSTRAP_ADMIN variables.")
+
+
 def field(key, limit=160):
     value = request.form.get(key, "").strip()
     if not value or len(value) > limit:
@@ -84,6 +109,8 @@ def create_app(config=None):
     app = Flask(__name__)
     app.config.from_mapping(SECRET_KEY=os.getenv("SECRET_KEY"), MONGO_URI=os.getenv("MONGO_URI"),
                             MONGO_DB=os.getenv("MONGO_DB", "annadaatha_v2"),
+                            BOOTSTRAP_ADMIN_EMAIL=os.getenv("BOOTSTRAP_ADMIN_EMAIL"),
+                            BOOTSTRAP_ADMIN_PASSWORD=os.getenv("BOOTSTRAP_ADMIN_PASSWORD"),
                             MAX_CONTENT_LENGTH=4*1024*1024, SESSION_COOKIE_HTTPONLY=True,
                             SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE") == "1")
     app.config.update(config or {})
@@ -93,6 +120,7 @@ def create_app(config=None):
     users, foods = db.users, db.donations
     app.extensions["db"] = db
     users.create_index("email", unique=True)
+    bootstrap_admin(app, users)
     foods.create_index([("approval", 1), ("deadline", 1)])
     foods.create_index("reservations.user")
     foods.create_index("donor")
@@ -328,8 +356,7 @@ def create_app(config=None):
         if len(password) < 10:
             raise click.ClickException("Use a password of at least 10 characters.")
         try:
-            users.insert_one(dict(_id=uid(), email=email.strip().lower(), name="Administrator", role="admin",
-                                  status="approved", kind="Individual", password=generate_password_hash(password)))
+            users.insert_one(admin_user(email, password))
         except DuplicateKeyError:
             raise click.ClickException("That email is already registered.")
 
